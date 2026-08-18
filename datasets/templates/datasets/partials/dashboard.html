@@ -1,0 +1,121 @@
+<form class="filters card"
+      hx-get="{% url 'dataset-panel' dataset.pk %}"
+      hx-target="#dashboard"
+      hx-swap="innerHTML"
+      hx-trigger="change, submit">
+  {% if filters.date_column %}
+    <label>From
+      <input type="date" name="date_from" value="{{ filters.date_from|date:'Y-m-d' }}">
+    </label>
+    <label>To
+      <input type="date" name="date_to" value="{{ filters.date_to|date:'Y-m-d' }}">
+    </label>
+    <input type="hidden" name="date_column" value="{{ filters.date_column }}">
+    <label>Bucket
+      <select name="granularity">
+        <option value="day" {% if granularity == "day" %}selected{% endif %}>Day</option>
+        <option value="month" {% if granularity == "month" %}selected{% endif %}>Month</option>
+      </select>
+    </label>
+  {% endif %}
+
+  {% if filters.category_column %}
+    <label>{{ filters.category_column }}
+      <select name="category">
+        <option value="">All</option>
+        {% for value in categories %}
+          <option value="{{ value }}" {% if value == filters.category %}selected{% endif %}>{{ value }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <input type="hidden" name="category_column" value="{{ filters.category_column }}">
+  {% endif %}
+
+  {% if numeric_columns %}
+    <label>Measure
+      <select name="value_column">
+        {% for name in numeric_columns %}
+          <option value="{{ name }}" {% if name == value_column %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  {% endif %}
+
+  <a class="linkish" href="{% url 'dataset-detail' dataset.pk %}">Reset</a>
+</form>
+
+<div class="stats">
+  <div class="stat">
+    <span class="stat-value">{{ summary.row_count }}</span>
+    <span class="stat-label">rows in view</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">{{ dataset.row_count }}</span>
+    <span class="stat-label">rows total</span>
+  </div>
+  <div class="stat">
+    <span class="stat-value">{{ summary.columns|length }}</span>
+    <span class="stat-label">columns</span>
+  </div>
+</div>
+
+{{ chart_data|json_script:"chart-data" }}
+
+<div class="charts">
+  <div class="card">
+    <h2>{{ value_column|default:"Rows" }} over {{ filters.date_column|default:"time" }}</h2>
+    {% if chart_data.time_series.buckets %}
+      <canvas id="chart-series" height="220"></canvas>
+    {% else %}
+      <p class="muted">No datetime column to plot against.</p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h2>{{ value_column|default:"Rows" }} by {{ chart_data.breakdown.column|default:"category" }}</h2>
+    {% if chart_data.breakdown.slices %}
+      <canvas id="chart-breakdown" height="220"></canvas>
+    {% else %}
+      <p class="muted">No categorical column to break down by.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Column summary</h2>
+  <table class="listing">
+    <thead>
+      <tr><th>Column</th><th>Type</th><th class="num">Min</th><th class="num">Mean</th>
+          <th class="num">Max</th><th>Top values</th></tr>
+    </thead>
+    <tbody>
+      {% for column in summary.columns %}
+        <tr>
+          <td>{{ column.name }}</td>
+          <td><span class="badge type">{{ column.type }}</span></td>
+          <td class="num">{{ column.min|floatformat:2|default:"—" }}</td>
+          <td class="num">{{ column.mean|floatformat:2|default:"—" }}</td>
+          <td class="num">{{ column.max|floatformat:2|default:"—" }}</td>
+          <td class="muted small">
+            {% for entry in column.top_values %}{{ entry.value }} ({{ entry.count }}){% if not forloop.last %} · {% endif %}{% empty %}—{% endfor %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>First {{ preview_rows|length }} rows</h2>
+  <div class="scroll">
+    <table class="listing">
+      <thead><tr>{% for name in column_names %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in preview_rows %}
+          <tr>{% for cell in row %}<td>{{ cell|default_if_none:"—" }}</td>{% endfor %}</tr>
+        {% empty %}
+          <tr><td colspan="{{ column_names|length }}" class="muted">No rows match these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

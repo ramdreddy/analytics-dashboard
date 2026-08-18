@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Datasets{% endblock %}
+{% block content %}
+<div class="split">
+  <section>
+    <h1>Your datasets</h1>
+    {% if datasets %}
+      <table class="listing">
+        <thead>
+          <tr><th>Name</th><th>Status</th><th>Rows</th><th>Uploaded</th><th></th></tr>
+        </thead>
+        <tbody>
+        {% for dataset in datasets %}
+          <tr>
+            <td><a href="{% url 'dataset-detail' dataset.pk %}">{{ dataset.name }}</a>
+              <div class="muted small">{{ dataset.original_filename }}</div></td>
+            <td><span class="badge {{ dataset.status }}">{{ dataset.get_status_display }}</span></td>
+            <td class="num">{{ dataset.row_count|default:"—" }}</td>
+            <td class="muted small">{{ dataset.uploaded_at|date:"M j, Y H:i" }}</td>
+            <td>
+              <form method="post" action="{% url 'dataset-delete' dataset.pk %}"
+                    onsubmit="return confirm('Delete {{ dataset.name|escapejs }}?')">
+                {% csrf_token %}<button class="linkish danger" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">Nothing here yet. Upload a CSV to get started.</p>
+    {% endif %}
+  </section>
+
+  <aside class="card">
+    <h2>Upload a CSV</h2>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Upload</button>
+    </form>
+    <p class="muted small">
+      The first row is treated as the header. Column types are inferred during
+      processing, which runs in the background.
+    </p>
+  </aside>
+</div>
+{% endblock %}

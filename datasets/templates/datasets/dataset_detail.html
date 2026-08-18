@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ dataset.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ dataset.name }}</h1>
+    <p class="muted small">
+      {{ dataset.original_filename }} · uploaded {{ dataset.uploaded_at|date:"M j, Y H:i" }}
+    </p>
+  </div>
+  <a class="linkish" href="{% url 'dataset-list' %}">← All datasets</a>
+</div>
+
+<div id="dashboard">
+  {% if dataset.is_ready %}
+    {% include "datasets/partials/dashboard.html" %}
+  {% else %}
+    {% include "datasets/partials/status.html" %}
+  {% endif %}
+</div>
+{% endblock %}

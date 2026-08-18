@@ -1,0 +1,17 @@
+{% if dataset.status == "failed" %}
+  <div class="card error">
+    <h2>Ingestion failed</h2>
+    <p>{{ dataset.error_message|default:"Something went wrong while reading the file." }}</p>
+    <p class="muted small">Fix the file and upload it again.</p>
+  </div>
+{% else %}
+  <div class="card centered"
+       hx-get="{% url 'dataset-status' dataset.pk %}"
+       hx-trigger="load delay:1.5s"
+       hx-target="#dashboard"
+       hx-swap="innerHTML">
+    <div class="spinner" aria-hidden="true"></div>
+    <p><strong>{{ dataset.get_status_display }}</strong></p>
+    <p class="muted small">Parsing the file and inferring column types. This page updates itself.</p>
+  </div>
+{% endif %}
